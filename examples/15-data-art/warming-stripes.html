@@ -1,0 +1,90 @@
+<!-- VibeCodingArt | Category: Data Art | Prompt: "Global temperature over 100 years as color bars — warming stripes" -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VibeCodingArt</title>
+<style>*{margin:0;padding:0}body{overflow:hidden;background:#0a0a0f;display:flex;align-items:center;justify-content:center;height:100vh;flex-direction:column;font-family:system-ui,sans-serif}
+canvas{display:block}
+.label{color:#fff6;font-size:13px;margin-top:15px;letter-spacing:0.5px}</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div class="label" id="label"></div>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+// Synthetic but realistic global temperature anomaly data (°C relative to 1901-2000 avg)
+// Inspired by NASA GISS data pattern
+const data=[];
+for(let y=1920;y<=2025;y++){
+  const trend=(y-1920)*0.012-0.3;
+  const variation=Math.sin(y*0.7)*0.08+Math.sin(y*1.3)*0.05+Math.sin(y*0.3)*0.1;
+  const spike=y>2000?(y-2000)*0.015:0;
+  data.push({year:y,anomaly:trend+variation+spike+(Math.random()-0.5)*0.08});
+}
+const padding=40;
+let w,h,barW,hovered=-1;
+function resize(){
+  w=c.width=Math.min(innerWidth-80,1200);
+  h=c.height=Math.min(innerHeight-100,400);
+  barW=w/data.length;
+  draw();
+}
+resize();window.addEventListener('resize',resize);
+function tempToColor(t){
+  // Blue (cold) to white (neutral) to red (hot)
+  if(t<-0.3)return `hsl(220,70%,${35+Math.max(t+0.8,0)*60}%)`;
+  if(t<0)return `hsl(210,${50+t*100}%,${50-t*30}%)`;
+  if(t<0.3)return `hsl(${30-t*80},${50+t*100}%,${55+t*20}%)`;
+  return `hsl(${Math.max(0,15-t*15)},${70+t*10}%,${45+Math.min(t*10,15)}%)`;
+}
+function draw(){
+  ctx.fillStyle='#0a0a0f';ctx.fillRect(0,0,w,h);
+  data.forEach((d,i)=>{
+    ctx.fillStyle=tempToColor(d.anomaly);
+    const x=i*barW;
+    ctx.fillRect(x,0,barW+0.5,h);
+    if(i===hovered){
+      ctx.strokeStyle='#fff';ctx.lineWidth=2;
+      ctx.strokeRect(x,0,barW,h);
+    }
+  });
+  // Year labels
+  ctx.fillStyle='#fff4';ctx.font='11px monospace';ctx.textAlign='center';
+  [1920,1940,1960,1980,2000,2025].forEach(y=>{
+    const i=y-1920;if(i>=0&&i<data.length){
+      ctx.fillText(y,i*barW+barW/2,h-5);
+    }
+  });
+}
+c.addEventListener('mousemove',e=>{
+  const rect=c.getBoundingClientRect();
+  const x=e.clientX-rect.left;
+  const i=Math.floor(x/barW);
+  if(i>=0&&i<data.length){
+    hovered=i;
+    document.getElementById('label').textContent=
+      `${data[i].year}: ${data[i].anomaly>0?'+':''}${data[i].anomaly.toFixed(2)}°C anomaly`;
+  }else{hovered=-1;document.getElementById('label').textContent=''}
+  draw();
+});
+c.addEventListener('mouseleave',()=>{hovered=-1;draw();
+  document.getElementById('label').textContent='Global temperature anomaly · 1920–2025 · hover for details'});
+document.getElementById('label').textContent='Global temperature anomaly · 1920–2025 · hover for details';
+// Animate bars appearing
+let shown=0;
+function appear(){
+  if(shown>=data.length){draw();return}
+  shown+=2;
+  ctx.fillStyle='#0a0a0f';ctx.fillRect(0,0,w,h);
+  for(let i=0;i<shown&&i<data.length;i++){
+    ctx.fillStyle=tempToColor(data[i].anomaly);
+    ctx.fillRect(i*barW,0,barW+0.5,h);
+  }
+  requestAnimationFrame(appear);
+}
+appear();
+</script>
+</body>
+</html>

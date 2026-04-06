@@ -1,0 +1,27 @@
+# macOS
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# Windows
+Thumbs.db
+ehthumbs.db
+Desktop.ini
+
+# Linux
+*~
+
+# Editors
+.vscode/
+.idea/
+*.suo
+*.swp
+*.swo
+
+# Node (if anyone adds tooling later)
+node_modules/
+npm-debug.log*
+
+# Misc
+*.log
+.env

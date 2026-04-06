@@ -1,0 +1,85 @@
+<!-- VibeCodingArt | Category: Fractals | Prompt: "Mandelbrot set with interactive zoom and colors that shift with depth" -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VibeCodingArt</title>
+<style>*{margin:0;padding:0}body{overflow:hidden;background:#000}canvas{display:block;cursor:crosshair}
+#info{position:fixed;bottom:10px;left:10px;color:#fff8;font:12px monospace;z-index:1}</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="info">Loading...</div>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+const info=document.getElementById('info');
+let w,h,cx=-0.5,cy=0,zoom=0.003,maxIter=120,hueOff=0;
+let imgData=null,renderRow=0,rendering=false;
+
+function hslToRgb(h,s,l){
+  let r,g,b;if(s===0){r=g=b=l}else{
+    const q=l<0.5?l*(1+s):l+s-l*s;const p=2*l-q;
+    r=hue2rgb(p,q,h+1/3);g=hue2rgb(p,q,h);b=hue2rgb(p,q,h-1/3);
+  }return[Math.round(r*255),Math.round(g*255),Math.round(b*255)];
+}
+function hue2rgb(p,q,t){if(t<0)t+=1;if(t>1)t-=1;if(t<1/6)return p+(q-p)*6*t;if(t<1/2)return q;if(t<2/3)return p+(q-p)*(2/3-t)*6;return p}
+
+function render(){
+  rendering=false;
+  imgData=ctx.createImageData(w,h);
+  renderRow=0;
+  rendering=true;
+  requestAnimationFrame(renderChunk);
+}
+
+function renderChunk(){
+  if(!rendering)return;
+  const ROWS=12;
+  const d=imgData.data;
+  for(let i=0;i<ROWS&&renderRow<h;i++,renderRow++){
+    const py=renderRow;
+    for(let px=0;px<w;px++){
+      const x0=cx+(px-w/2)*zoom;
+      const y0=cy+(py-h/2)*zoom;
+      let x=0,y=0,iter=0;
+      while(x*x+y*y<4&&iter<maxIter){
+        const xt=x*x-y*y+x0;y=2*x*y+y0;x=xt;iter++;
+      }
+      const idx=(py*w+px)*4;
+      if(iter===maxIter){d[idx]=d[idx+1]=d[idx+2]=0}
+      else{
+        const smooth=iter-Math.log2(Math.log2(x*x+y*y))+4;
+        const hue=(smooth*8+hueOff)%360;
+        const sat=70+Math.sin(smooth*0.1)*20;
+        const light=Math.min(50+smooth*0.5,80);
+        const [r,g,b]=hslToRgb(hue/360,sat/100,light/100);
+        d[idx]=r;d[idx+1]=g;d[idx+2]=b;
+      }
+      d[idx+3]=255;
+    }
+  }
+  ctx.putImageData(imgData,0,0);
+  if(renderRow<h){
+    info.textContent=`rendering ${Math.floor(renderRow/h*100)}%…`;
+    requestAnimationFrame(renderChunk);
+  }else{
+    rendering=false;
+    info.textContent=`zoom: ${(1/zoom).toExponential(2)} · click to zoom in · right-click to zoom out`;
+  }
+}
+
+function resize(){w=c.width=innerWidth;h=c.height=innerHeight;render()}
+resize();
+window.addEventListener('resize',resize);
+
+c.addEventListener('click',e=>{
+  cx+=(e.clientX-w/2)*zoom;cy+=(e.clientY-h/2)*zoom;
+  zoom*=0.4;maxIter=Math.min(maxIter+30,800);hueOff+=30;render();
+});
+c.addEventListener('contextmenu',e=>{
+  e.preventDefault();zoom*=2.5;maxIter=Math.max(maxIter-20,80);render();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,48 @@
+<!-- VibeCodingArt | Category: Abstract Geometric | Prompt: "A hexagonal tessellation that breathes" -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VibeCodingArt</title>
+<style>*{margin:0;padding:0;box-sizing:border-box}body{overflow:hidden;background:#0a0a0f}canvas{display:block}</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+let w,h,t=0;
+function resize(){w=c.width=innerWidth;h=c.height=innerHeight}
+resize();window.addEventListener('resize',resize);
+function hex(cx,cy,r,rot){
+  ctx.beginPath();
+  for(let i=0;i<6;i++){const a=Math.PI/3*i+rot;ctx.lineTo(cx+Math.cos(a)*r,cy+Math.sin(a)*r)}
+  ctx.closePath();
+}
+function frame(){
+  t+=0.015;
+  ctx.fillStyle='rgba(10,10,15,0.1)';ctx.fillRect(0,0,w,h);
+  const size=40;
+  const dx=size*1.5;
+  const dy=size*Math.sqrt(3);
+  for(let row=-1;row<h/dy+2;row++){
+    for(let col=-1;col<w/dx+2;col++){
+      const cx=col*dx;
+      const cy=row*dy+(col%2)*dy/2;
+      const dist=Math.sqrt((cx-w/2)**2+(cy-h/2)**2);
+      const wave=Math.sin(dist*0.008-t*2)*0.5+0.5;
+      const breath=Math.sin(t+dist*0.005)*0.4+0.6;
+      const r=size*breath*0.45;
+      const hue=(dist*0.15+t*30)%360;
+      ctx.lineWidth=1.5;
+      ctx.strokeStyle=`hsla(${hue},70%,${45+wave*20}%,${0.3+wave*0.5})`;
+      hex(cx,cy,r,t*0.2+dist*0.001);
+      ctx.stroke();
+    }
+  }
+  requestAnimationFrame(frame);
+}
+frame();
+</script>
+</body>
+</html>

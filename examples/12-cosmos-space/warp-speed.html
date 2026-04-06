@@ -1,0 +1,46 @@
+<!-- VibeCodingArt | Category: Cosmos / Space | Prompt: "Warp speed travel — stars stretching into lines" -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VibeCodingArt</title>
+<style>*{margin:0;padding:0}body{overflow:hidden;background:#050510}canvas{display:block}</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+let w,h,speed=0.5,mx=0.5,my=0.5;
+function resize(){w=c.width=innerWidth;h=c.height=innerHeight}
+resize();window.addEventListener('resize',resize);
+window.addEventListener('pointermove',e=>{mx=e.clientX/w;my=e.clientY/h});
+const N=800;
+const stars=[];
+for(let i=0;i<N;i++)stars.push({x:(Math.random()-0.5)*2,y:(Math.random()-0.5)*2,z:Math.random()});
+function frame(){
+  ctx.fillStyle='rgba(5,5,16,0.2)';ctx.fillRect(0,0,w,h);
+  speed=0.3+mx*1.5;
+  const cx=w/2+(my-0.5)*100;
+  const cy=h/2+(mx-0.5)*50;
+  for(const s of stars){
+    const px=s.x/s.z*w*0.5+cx;
+    const py=s.y/s.z*h*0.5+cy;
+    s.z-=0.01*speed;
+    if(s.z<=0.01){s.z=1;s.x=(Math.random()-0.5)*2;s.y=(Math.random()-0.5)*2}
+    const nx=s.x/s.z*w*0.5+cx;
+    const ny=s.y/s.z*h*0.5+cy;
+    const brightness=1-s.z;
+    const hue=200+s.z*160;
+    ctx.strokeStyle=`hsla(${hue},60%,${60+brightness*40}%,${brightness*0.8})`;
+    ctx.lineWidth=brightness*2.5;
+    ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(nx,ny);ctx.stroke();
+    ctx.fillStyle=`hsla(${hue},60%,80%,${brightness})`;
+    ctx.beginPath();ctx.arc(nx,ny,brightness*1.5,0,Math.PI*2);ctx.fill();
+  }
+  requestAnimationFrame(frame);
+}
+frame();
+</script>
+</body>
+</html>

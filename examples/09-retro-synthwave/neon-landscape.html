@@ -1,0 +1,78 @@
+<!-- VibeCodingArt | Category: Retro / Synthwave | Prompt: "Classic synthwave landscape with grid, mountains, and neon sun" -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VibeCodingArt</title>
+<style>*{margin:0;padding:0}body{overflow:hidden;background:#0a0a2e}canvas{display:block}</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+let w,h,t=0;
+function resize(){w=c.width=innerWidth;h=c.height=innerHeight}
+resize();window.addEventListener('resize',resize);
+function frame(){
+  t+=0.015;
+  ctx.fillStyle='#0a0a2e';ctx.fillRect(0,0,w,h);
+  const horizon=h*0.55;
+  // Sky gradient
+  const sky=ctx.createLinearGradient(0,0,0,horizon);
+  sky.addColorStop(0,'#0a0020');sky.addColorStop(0.6,'#1a0040');sky.addColorStop(1,'#ff006640');
+  ctx.fillStyle=sky;ctx.fillRect(0,0,w,horizon);
+  // Stars
+  for(let i=0;i<80;i++){
+    const sx=(Math.sin(i*127.1)*0.5+0.5)*w;
+    const sy=(Math.sin(i*311.7)*0.5+0.5)*horizon*0.7;
+    ctx.fillStyle=`rgba(255,255,255,${0.3+Math.sin(t+i)*0.3})`;
+    ctx.fillRect(sx,sy,1.5,1.5);
+  }
+  // Sun
+  const sunY=horizon-h*0.15;const sunR=h*0.12;
+  const sunGrad=ctx.createRadialGradient(w/2,sunY,0,w/2,sunY,sunR);
+  sunGrad.addColorStop(0,'#ffcc00');sunGrad.addColorStop(0.4,'#ff6600');sunGrad.addColorStop(1,'#ff00ff00');
+  ctx.fillStyle=sunGrad;ctx.beginPath();ctx.arc(w/2,sunY,sunR,0,Math.PI*2);ctx.fill();
+  // Sun lines
+  for(let i=0;i<8;i++){
+    const ly=sunY-sunR+sunR*2*i/8+4;
+    if(ly>sunY-sunR&&ly<sunY+sunR){
+      ctx.fillStyle='#0a0a2e';ctx.fillRect(w/2-sunR,ly,sunR*2,3+i*0.5);
+    }
+  }
+  // Mountains
+  ctx.beginPath();ctx.moveTo(0,horizon);
+  for(let x=0;x<=w;x+=3){
+    const my=horizon-Math.abs(Math.sin(x*0.008)*60+Math.sin(x*0.015)*30+Math.sin(x*0.003)*40);
+    ctx.lineTo(x,my);
+  }
+  ctx.lineTo(w,horizon);ctx.closePath();
+  ctx.fillStyle='#1a0033';ctx.fill();
+  ctx.strokeStyle='#ff00ff55';ctx.lineWidth=1;ctx.stroke();
+  // Ground
+  ctx.fillStyle='#0a0a2e';ctx.fillRect(0,horizon,w,h-horizon);
+  // Grid horizontal lines
+  for(let i=0;i<20;i++){
+    const gy=horizon+Math.pow(i/20,2)*(h-horizon);
+    const alpha=0.15+i*0.03;
+    ctx.strokeStyle=`rgba(0,255,255,${alpha})`;ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(w,gy);ctx.stroke();
+  }
+  // Grid vertical lines
+  const gridSpacing=80;const scroll=(t*100)%(h-horizon);
+  for(let i=-20;i<=20;i++){
+    const bx=w/2+i*gridSpacing;
+    ctx.strokeStyle='rgba(0,255,255,0.2)';ctx.lineWidth=1;
+    ctx.beginPath();ctx.moveTo(bx,horizon);ctx.lineTo(w/2+(bx-w/2)*4,h);ctx.stroke();
+  }
+  // Glow line at horizon
+  ctx.strokeStyle='#ff00ff';ctx.shadowColor='#ff00ff';ctx.shadowBlur=20;
+  ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(0,horizon);ctx.lineTo(w,horizon);ctx.stroke();
+  ctx.shadowBlur=0;
+  requestAnimationFrame(frame);
+}
+frame();
+</script>
+</body>
+</html>

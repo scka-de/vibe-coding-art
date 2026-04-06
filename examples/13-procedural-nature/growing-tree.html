@@ -1,0 +1,87 @@
+<!-- VibeCodingArt | Category: Procedural Nature | Prompt: "A tree that grows in real time with branches splitting off" -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VibeCodingArt</title>
+<style>*{margin:0;padding:0}body{overflow:hidden;background:#0a0a0f}canvas{display:block}</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+const branches=[];
+let w,h;
+function startTree(){
+  branches.length=0;
+  ctx.fillStyle='#0a0a0f';ctx.fillRect(0,0,w,h);
+  // Ground
+  const grd=ctx.createLinearGradient(0,h*0.85,0,h);
+  grd.addColorStop(0,'#1a0f05');grd.addColorStop(1,'#2a1a0a');
+  ctx.fillStyle=grd;ctx.fillRect(0,h*0.85,w,h*0.15);
+  branches.push({
+    x:w/2,y:h*0.85,angle:-Math.PI/2,len:h*0.18,
+    width:12,depth:0,maxDepth:9+Math.floor(Math.random()*3),
+    progress:0,speed:0.02+Math.random()*0.01,
+    done:false,spawned:false
+  });
+}
+function resize(){w=c.width=innerWidth;h=c.height=innerHeight;startTree()}
+resize();
+window.addEventListener('resize',resize);
+window.addEventListener('click',startTree);
+function frame(){
+  const pending=[];
+  for(const b of branches){
+    if(b.done)continue;
+    b.progress=Math.min(b.progress+b.speed,1);
+    const endX=b.x+Math.cos(b.angle)*b.len*b.progress;
+    const endY=b.y+Math.sin(b.angle)*b.len*b.progress;
+    const t=b.depth/b.maxDepth;
+    const r=Math.floor(74-t*30);
+    const g=Math.floor(42+t*100);
+    const bl=Math.floor(32-t*10);
+    ctx.strokeStyle=`rgb(${r},${g},${bl})`;
+    ctx.lineWidth=b.width*(1-b.progress*0.3);
+    ctx.lineCap='round';
+    ctx.beginPath();
+    const prevP=Math.max(0,b.progress-b.speed);
+    const prevX=b.x+Math.cos(b.angle)*b.len*prevP;
+    const prevY=b.y+Math.sin(b.angle)*b.len*prevP;
+    ctx.moveTo(prevX,prevY);ctx.lineTo(endX,endY);ctx.stroke();
+    if(b.progress>=1&&!b.spawned){
+      b.spawned=true;b.done=true;
+      if(b.depth<b.maxDepth){
+        const numBranches=2+Math.floor(Math.random()*2);
+        const spread=0.4+Math.random()*0.4;
+        for(let i=0;i<numBranches;i++){
+          const childAngle=b.angle-spread+spread*2*i/(numBranches-1)+(Math.random()-0.5)*0.3;
+          pending.push({
+            x:endX,y:endY,angle:childAngle,
+            len:b.len*(0.6+Math.random()*0.15),
+            width:b.width*0.65,depth:b.depth+1,maxDepth:b.maxDepth,
+            progress:0,speed:0.015+Math.random()*0.02,
+            done:false,spawned:false
+          });
+        }
+      }else{
+        // Leaves
+        for(let i=0;i<3;i++){
+          const lx=endX+(Math.random()-0.5)*10;
+          const ly=endY+(Math.random()-0.5)*10;
+          const lr=3+Math.random()*5;
+          const lhue=90+Math.random()*60;
+          ctx.fillStyle=`hsla(${lhue},60%,${35+Math.random()*25}%,0.7)`;
+          ctx.beginPath();ctx.arc(lx,ly,lr,0,Math.PI*2);ctx.fill();
+        }
+      }
+    }
+  }
+  for(const b of pending)branches.push(b);
+  requestAnimationFrame(frame);
+}
+frame();
+</script>
+</body>
+</html>

@@ -1,0 +1,83 @@
+<!-- VibeCodingArt | Category: Living Typography | Prompt: "The word GRAVITY where each letter falls at a different speed" -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VibeCodingArt</title>
+<style>*{margin:0;padding:0}body{overflow:hidden;background:#0a0a0f}canvas{display:block}</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+let w,h;
+function resize(){w=c.width=innerWidth;h=c.height=innerHeight}
+resize();window.addEventListener('resize',resize);
+const word='GRAVITY';
+const letters=word.split('').map((ch,i)=>({
+  ch, x:0, y:0, oy:0, vy:0,
+  gravity:0.15+i*0.08+Math.random()*0.1,
+  bounce:0.5+Math.random()*0.3,
+  hue:i*45,
+  size:0,
+  delay:i*15,
+  settled:false,
+  rotation:0,
+  rotSpeed:(Math.random()-0.5)*0.02
+}));
+let frame_count=0;
+function reset(){
+  const fontSize=Math.min(w/5,h/3);
+  ctx.font=`900 ${fontSize}px Impact, Arial Black, sans-serif`;
+  let totalW=0;
+  letters.forEach(l=>{l.size=fontSize;l.w=ctx.measureText(l.ch).width;totalW+=l.w});
+  let startX=(w-totalW)/2;
+  letters.forEach(l=>{
+    l.x=startX+l.w/2;
+    startX+=l.w;
+    l.oy=h/2;
+    l.y=-l.size-Math.random()*200;
+    l.vy=0;
+    l.settled=false;
+    l.rotation=0;
+  });
+  frame_count=0;
+}
+reset();
+window.addEventListener('resize',()=>{resize();reset()});
+window.addEventListener('click',reset);
+function frame(){
+  frame_count++;
+  ctx.fillStyle='rgba(10,10,15,0.15)';ctx.fillRect(0,0,w,h);
+  letters.forEach((l,i)=>{
+    if(frame_count<l.delay)return;
+    const ground=l.oy+l.size*0.1;
+    if(!l.settled){
+      l.vy+=l.gravity;
+      l.y+=l.vy;
+      l.rotation+=l.rotSpeed*Math.abs(l.vy);
+      if(l.y>=ground){
+        l.y=ground;
+        l.vy=-l.vy*l.bounce;
+        if(Math.abs(l.vy)<1){l.settled=true;l.vy=0;l.y=ground;l.rotation=0}
+      }
+    }
+    const speed=Math.abs(l.vy);
+    ctx.save();
+    ctx.translate(l.x,l.y);
+    ctx.rotate(l.rotation);
+    ctx.font=`900 ${l.size}px Impact, Arial Black, sans-serif`;
+    ctx.textAlign='center';ctx.textBaseline='middle';
+    ctx.fillStyle=`hsl(${l.hue+speed*5},${70+speed}%,${55+speed*2}%)`;
+    ctx.shadowColor=`hsla(${l.hue},80%,50%,${Math.min(speed*0.05,0.6)})`;
+    ctx.shadowBlur=speed*2;
+    ctx.fillText(l.ch,0,0);
+    ctx.restore();
+  });
+  requestAnimationFrame(frame);
+}
+frame();
+</script>
+</body>
+</html>

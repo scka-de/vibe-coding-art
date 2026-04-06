@@ -1,0 +1,118 @@
+<!-- VibeCodingArt | Category: Interactive Typography | Prompt: "Muito texto e mouse se movendo e afastando o texto" -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>VibeArt</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+    body { overflow: hidden; background: #0a0a0f; }
+    canvas { display: block; }
+  </style>
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <script>
+    const canvas = document.getElementById('c');
+    const ctx = canvas.getContext('2d');
+    let W, H;
+    const mouse = { x: -9999, y: -9999 };
+    const RADIUS = 150;
+    const STRENGTH = 120;
+    const DAMPING = 0.08;
+
+    const words = [
+      'dream','light','void','echo','flux','wave','drift','pulse','glow','haze',
+      'mist','veil','bloom','shade','spark','ghost','ember','dusk','dawn','flow',
+      'silk','smoke','storm','calm','deep','rise','fall','spin','fade','turn',
+      'code','data','node','mesh','grid','link','loop','byte','bits','core',
+      'love','hope','time','soul','mind','life','star','moon','rain','fire',
+      'wind','song','word','sign','path','door','wall','edge','line','form',
+      'chaos','order','space','light','dark','noise','quiet','rhythm','motion','still',
+      'ocean','river','cloud','stone','flame','frost','earth','glass','steel','bone',
+      'think','feel','move','rest','seek','find','lose','hold','break','build',
+      'pixel','frame','layer','depth','color','shape','curve','angle','point','plane'
+    ];
+
+    const chars = [];
+
+    function resize() {
+      W = canvas.width = innerWidth;
+      H = canvas.height = innerHeight;
+      populate();
+    }
+
+    function populate() {
+      chars.length = 0;
+      const fontSize = Math.max(12, Math.min(18, W / 70));
+      const lineH = fontSize * 1.8;
+      const colW = fontSize * 4.5;
+      const cols = Math.ceil(W / colW) + 2;
+      const rows = Math.ceil(H / lineH) + 2;
+
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const ox = c * colW + (r % 2) * colW * 0.3;
+          const oy = r * lineH;
+          const word = words[Math.floor(Math.random() * words.length)];
+          const hue = (ox / W * 60 + oy / H * 60 + Math.random() * 40) % 360;
+          chars.push({
+            text: word,
+            ox, oy,
+            x: ox, y: oy,
+            vx: 0, vy: 0,
+            size: fontSize + Math.random() * 4 - 2,
+            hue,
+            baseAlpha: 0.25 + Math.random() * 0.35
+          });
+        }
+      }
+    }
+
+    function update() {
+      for (const ch of chars) {
+        const dx = ch.x - mouse.x;
+        const dy = ch.y - mouse.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < RADIUS && dist > 0) {
+          const force = (1 - dist / RADIUS) * STRENGTH;
+          ch.vx += (dx / dist) * force * 0.06;
+          ch.vy += (dy / dist) * force * 0.06;
+        }
+        // spring back
+        ch.vx += (ch.ox - ch.x) * DAMPING;
+        ch.vy += (ch.oy - ch.y) * DAMPING;
+        ch.vx *= 0.88;
+        ch.vy *= 0.88;
+        ch.x += ch.vx;
+        ch.y += ch.vy;
+      }
+    }
+
+    function draw(t) {
+      ctx.clearRect(0, 0, W, H);
+      for (const ch of chars) {
+        const dx = ch.x - ch.ox;
+        const dy = ch.y - ch.oy;
+        const displacement = Math.sqrt(dx * dx + dy * dy);
+        const alpha = Math.min(1, ch.baseAlpha + displacement * 0.012);
+        const hue = (ch.hue + displacement * 2 + t * 0.005) % 360;
+        const sat = 50 + Math.min(40, displacement * 1.5);
+        const light = 50 + Math.min(30, displacement * 0.8);
+        ctx.fillStyle = `hsla(${hue},${sat}%,${light}%,${alpha})`;
+        ctx.font = `${ch.size}px monospace`;
+        ctx.fillText(ch.text, ch.x, ch.y);
+      }
+      update();
+      requestAnimationFrame(draw);
+    }
+
+    window.addEventListener('resize', resize);
+    window.addEventListener('pointermove', e => { mouse.x = e.clientX; mouse.y = e.clientY; });
+    window.addEventListener('pointerleave', () => { mouse.x = -9999; mouse.y = -9999; });
+    resize();
+    requestAnimationFrame(draw);
+  </script>
+</body>
+</html>

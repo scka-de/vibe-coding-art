@@ -1,0 +1,70 @@
+<!-- VibeCodingArt | Category: Glitch Art | Prompt: "A screen that slowly breaks apart with RGB splits and scanlines" -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VibeCodingArt</title>
+<style>*{margin:0;padding:0}body{overflow:hidden;background:#0a0a0f}canvas{display:block}</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+const c=document.getElementById('c'),ctx=c.getContext('2d');
+let w,h,t=0;
+function resize(){w=c.width=innerWidth;h=c.height=innerHeight}
+resize();window.addEventListener('resize',resize);
+function frame(){
+  t+=0.01;
+  ctx.fillStyle='rgba(10,10,15,0.3)';ctx.fillRect(0,0,w,h);
+  const intensity=Math.sin(t)*0.5+0.5;
+  // Base shapes
+  for(let i=0;i<8;i++){
+    const x=w/2+Math.cos(t+i*0.8)*w*0.2;
+    const y=h/2+Math.sin(t*0.7+i*0.8)*h*0.2;
+    const s=30+Math.sin(t+i)*20;
+    // Red channel offset
+    ctx.fillStyle=`rgba(255,0,0,${0.3*intensity})`;
+    ctx.fillRect(x-s/2+Math.sin(t*3)*5*intensity,y-s/2,s,s);
+    // Green channel
+    ctx.fillStyle=`rgba(0,255,0,${0.3*intensity})`;
+    ctx.fillRect(x-s/2,y-s/2+Math.cos(t*2.5)*5*intensity,s,s);
+    // Blue channel
+    ctx.fillStyle=`rgba(0,100,255,${0.3*intensity})`;
+    ctx.fillRect(x-s/2-Math.sin(t*2.8)*5*intensity,y-s/2,s,s);
+  }
+  // Scanlines
+  for(let y=0;y<h;y+=2){
+    ctx.fillStyle=`rgba(0,0,0,${0.15+Math.sin(y*0.01+t)*0.05})`;
+    ctx.fillRect(0,y,w,1);
+  }
+  // Horizontal tears
+  if(Math.random()<0.08*intensity){
+    const ty=Math.random()*h;
+    const th=5+Math.random()*20;
+    const shift=(Math.random()-0.5)*40*intensity;
+    const strip=ctx.getImageData(0,ty,w,th);
+    ctx.putImageData(strip,shift,ty);
+  }
+  // Block corruption
+  if(Math.random()<0.05*intensity){
+    const bx=Math.random()*w;const by=Math.random()*h;
+    const bs=10+Math.random()*60;
+    ctx.fillStyle=`hsla(${Math.random()*360},100%,50%,${0.1+Math.random()*0.2})`;
+    ctx.fillRect(bx,by,bs,bs*0.3);
+  }
+  // Static noise bursts
+  if(Math.random()<0.03){
+    const id=ctx.createImageData(w,20);
+    for(let i=0;i<id.data.length;i+=4){
+      const v=Math.random()*255;
+      id.data[i]=v;id.data[i+1]=v;id.data[i+2]=v;id.data[i+3]=30;
+    }
+    ctx.putImageData(id,0,Math.random()*h);
+  }
+  requestAnimationFrame(frame);
+}
+frame();
+</script>
+</body>
+</html>
