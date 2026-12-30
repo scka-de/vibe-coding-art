@@ -1,0 +1,308 @@
+<!-- VibeCodingArt | Category: Cosmos / Space | Prompt: "Two black holes orbiting each other, warping the stars around them" -->
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Binary — Two Black Holes</title>
+<style>
+  * { margin: 0; padding: 0; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #050510; }
+  canvas { display: block; width: 100vw; height: 100vh; touch-action: none; cursor: crosshair; }
+</style>
+</head>
+<body>
+<canvas id="sky"></canvas>
+<script>
+const canvas = document.getElementById('sky');
+const ctx = canvas.getContext('2d');
+const TAU = Math.PI * 2;
+const COLORS = ['#ffffff', '#aaccff', '#aaccff', '#ffeecc', '#ffeecc', '#ffaa77', '#ff8866'];
+const DISK_COLORS = ['#eef4ff', '#ffeecc', '#ffaa66', '#c8552f'];
+
+let W, H, unit, stars = [], nebula, holes = [];
+let mouse = { x: 0, y: 0 }, view = { x: 0, y: 0 };
+let pressing = false, speed = 1, phase = 0.4, time = 0, last = null;
+
+const rand = (a, b) => a + Math.random() * (b - a);
+
+function makeNebula() {
+  nebula = document.createElement('canvas');
+  nebula.width = Math.ceil(W / 2);
+  nebula.height = Math.ceil(H / 2);
+  const n = nebula.getContext('2d');
+  const clouds = [
+    { x: 0.14, y: 0.74, c: '102,0,255' },
+    { x: 0.83, y: 0.22, c: '0,190,255' },
+    { x: 0.72, y: 0.85, c: '255,0,102' }
+  ];
+  n.globalCompositeOperation = 'lighter';
+  for (const cloud of clouds) {
+    let x = cloud.x * nebula.width, y = cloud.y * nebula.height;
+    // wandering filaments of small puffs give the cloud a ragged edge
+    for (let strand = 0; strand < 14; strand++) {
+      x = (cloud.x + rand(-0.07, 0.07)) * nebula.width;
+      y = (cloud.y + rand(-0.09, 0.09)) * nebula.height;
+      let heading = rand(0, TAU);
+      for (let i = 0; i < 22; i++) {
+        heading += rand(-0.7, 0.7);
+        x += Math.cos(heading) * nebula.width * 0.009;
+        y += Math.sin(heading) * nebula.width * 0.009;
+        const r = rand(0.008, 0.06) * nebula.width;
+        const g = n.createRadialGradient(x, y, 0, x, y, r);
+        g.addColorStop(0, `rgba(${cloud.c},0.011)`);
+        g.addColorStop(1, `rgba(${cloud.c},0)`);
+        n.fillStyle = g;
+        n.fillRect(x - r, y - r, r * 2, r * 2);
+      }
+    }
+  }
+}
+
+function makeStars() {
+  const count = Math.min(2600, Math.floor(W * H / 700));
+  stars = [];
+  for (let i = 0; i < count; i++) {
+    const depth = [0.25, 0.55, 1][i % 3];
+    const bright = Math.pow(Math.random(), 3);
+    stars.push({
+      x: Math.random(), y: Math.random(), depth,
+      size: 0.5 + bright * 2.1 * (0.5 + depth / 2),
+      alpha: 0.25 + bright * 0.7 + Math.random() * 0.05,
+      color: COLORS[Math.floor(Math.random() * COLORS.length)],
+      twinkle: rand(0, TAU), rate: rand(0.3, 1.1)
+    });
+  }
+}
+
+function makeHoles() {
+  holes = [1, 0.52].map((mass, i) => {
+    const R = unit * 0.052 * mass;
+    const disk = [];
+    for (let k = 0; k < 1500 * mass; k++) {
+      const f = Math.pow(Math.random(), 1.7);
+      disk.push({
+        r: R * (1.65 + f * 3.1),
+        a: rand(0, TAU),
+        heat: Math.min(3, Math.floor(f * 3.4 + Math.random() * 0.8)),
+        lift: rand(-1, 1) * R * 0.05
+      });
+    }
+    return { mass, R, disk, roll: i ? 0.95 : -0.22, x: 0, y: 0, z: 0 };
+  });
+}
+
+function resize() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  W = window.innerWidth;
+  H = window.innerHeight;
+  canvas.width = W * dpr;
+  canvas.height = H * dpr;
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  unit = Math.min(W, H * 1.4);
+  makeNebula();
+  makeStars();
+  makeHoles();
+}
+
+function placeHoles() {
+  const sep = unit * 0.46;
+  const incline = 1.22 - view.y * 0.26;
+  const total = holes[0].mass + holes[1].mass;
+  holes.forEach((h, i) => {
+    const d = sep * (holes[1 - i].mass / total);
+    const a = phase + i * Math.PI;
+    const px = Math.cos(a) * d, pz = Math.sin(a) * d;
+    h.z = pz;
+    h.x = W / 2 + px - view.x * unit * 0.025;
+    h.y = H / 2 + pz * Math.cos(incline) - px * 0.34;
+  });
+}
+
+function drawStars() {
+  const reach = unit * 0.5;
+  for (const s of stars) {
+    let x = ((s.x + time * 0.0016 * s.depth - view.x * 0.022 * s.depth) % 1 + 1) % 1 * (W + 80) - 40;
+    let y = ((s.y - view.y * 0.022 * s.depth) % 1 + 1) % 1 * (H + 80) - 40;
+    const flicker = 0.86 + 0.14 * Math.sin(time * s.rate + s.twinkle);
+    let dx = 0, dy = 0, strongest = 0, lens = null, stretch = 1;
+
+    for (const h of holes) {
+      const rx = x - h.x, ry = y - h.y;
+      const r = Math.hypot(rx, ry) || 0.01;
+      const E = h.R * 2.5;
+      const root = Math.sqrt(r * r + 4 * E * E);
+      const push = (root - r) / 2;
+      const fade = 1 / (1 + Math.pow(r / reach, 4));
+      dx += rx / r * push * fade;
+      dy += ry / r * push * fade;
+      if (push > strongest) {
+        strongest = push;
+        lens = h;
+        stretch = Math.min(9, 1 + Math.pow(E / r, 1.5) * 2.2);
+      }
+      // the faint second image, bent round the far side
+      const inner = (root - r) / 2;
+      if (r < E * 3 && inner > h.R * 1.03) {
+        const size = s.size * 0.8;
+        ctx.globalAlpha = s.alpha * flicker * Math.min(1, inner / E) * 0.7;
+        ctx.fillStyle = s.color;
+        ctx.fillRect(h.x - rx / r * inner - size / 2, h.y - ry / r * inner - size / 2, size, size);
+      }
+    }
+
+    const cx = W / 2, cy = H / 2;
+    const far = Math.hypot(x - cx, y - cy);
+    const wave = Math.sin(far * 0.025 - phase * 2 - 2 * Math.atan2(y - cy, x - cx)) * 2.2 * s.depth;
+    x += dx + (far ? (x - cx) / far * wave : 0);
+    y += dy + (far ? (y - cy) / far * wave : 0);
+
+    ctx.globalAlpha = s.alpha * flicker;
+    if (stretch > 1.35) {
+      const ox = x - lens.x, oy = y - lens.y;
+      const r = Math.hypot(ox, oy);
+      const angle = Math.atan2(oy, ox);
+      const half = Math.min(0.55, s.size * stretch * 0.65 / r);
+      ctx.strokeStyle = s.color;
+      ctx.lineWidth = s.size * 0.85;
+      ctx.beginPath();
+      ctx.arc(lens.x, lens.y, r, angle - half, angle + half);
+      ctx.stroke();
+    } else {
+      ctx.fillStyle = s.color;
+      ctx.beginPath();
+      ctx.arc(x, y, s.size / 2, 0, TAU);
+      ctx.fill();
+      if (s.size > 2.1) {
+        ctx.globalAlpha *= 0.12;
+        ctx.beginPath();
+        ctx.arc(x, y, s.size * 2, 0, TAU);
+        ctx.fill();
+      }
+    }
+  }
+  ctx.globalAlpha = 1;
+}
+
+// Light leaving the far side of a disk is bent up and over the shadow.
+function bend(h, x, y, depth, under) {
+  if (depth >= 0 && !under) return [x, y];
+  const r = Math.hypot(x, y) || 0.01;
+  const behind = Math.min(1, Math.max(0, -depth / (h.R * 1.5)));
+  const E = h.R * 1.55;
+  const root = Math.sqrt(r * r + 4 * E * E * behind);
+  const out = under ? -(root - r) / 2 : (r + root) / 2;
+  return [x * out / r, y * out / r];
+}
+
+function drawDisk(h, front) {
+  const tilt = 0.2 + view.y * 0.09;
+  const cos = Math.cos(h.roll), sin = Math.sin(h.roll);
+  const paths = Array.from({ length: 12 }, () => new Path2D());
+
+  for (const p of h.disk) {
+    const depth = Math.sin(p.a) * p.r;
+    if ((depth >= 0) !== front) continue;
+    const beam = Math.cos(p.a);
+    const level = beam > 0.35 ? 2 : beam > -0.4 ? 1 : 0;
+    const path = paths[p.heat * 3 + level];
+    const trail = 0.11 * Math.pow(h.R * 2 / p.r, 1.2);
+
+    for (const under of front ? [false] : [false, true]) {
+      if (under && p.heat > 1) continue;
+      for (let k = 0; k <= 2; k++) {
+        const a = p.a + trail * k;
+        const px = Math.cos(a) * p.r, pz = Math.sin(a) * p.r;
+        const [bx, by] = bend(h, px, pz * tilt + p.lift, pz, under);
+        const sx = h.x + bx * cos - by * sin;
+        const sy = h.y + bx * sin + by * cos;
+        k ? path.lineTo(sx, sy) : path.moveTo(sx, sy);
+      }
+    }
+  }
+
+  ctx.globalCompositeOperation = 'lighter';
+  ctx.lineCap = 'round';
+  paths.forEach((path, i) => {
+    const heat = Math.floor(i / 3), level = i % 3;
+    ctx.strokeStyle = DISK_COLORS[heat];
+    ctx.globalAlpha = [0.14, 0.3, 0.55][level] * (1 - heat * 0.12);
+    ctx.lineWidth = Math.max(0.7, h.R * 0.035);
+    ctx.stroke(path);
+  });
+  ctx.globalAlpha = 1;
+  ctx.globalCompositeOperation = 'source-over';
+}
+
+function drawGlow(h) {
+  const g = ctx.createRadialGradient(h.x, h.y, h.R, h.x, h.y, h.R * 6);
+  g.addColorStop(0, 'rgba(255,170,119,0.13)');
+  g.addColorStop(0.3, 'rgba(255,110,80,0.04)');
+  g.addColorStop(1, 'rgba(255,80,80,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(h.x - h.R * 6, h.y - h.R * 6, h.R * 12, h.R * 12);
+}
+
+function drawHole(h) {
+  drawDisk(h, false);
+
+  ctx.fillStyle = '#000002';
+  ctx.beginPath();
+  ctx.arc(h.x, h.y, h.R, 0, TAU);
+  ctx.fill();
+
+  ctx.strokeStyle = '#ffdcb0';
+  for (const [width, alpha] of [[h.R * 0.22, 0.07], [h.R * 0.08, 0.18], [1, 0.8]]) {
+    ctx.lineWidth = width;
+    ctx.globalAlpha = alpha;
+    ctx.beginPath();
+    ctx.arc(h.x, h.y, h.R * 1.07, 0, TAU);
+    ctx.stroke();
+  }
+  ctx.globalAlpha = 1;
+
+  drawDisk(h, true);
+}
+
+function frame(now) {
+  const dt = last === null ? 0 : Math.min(0.05, (now - last) / 1000);
+  last = now;
+  time += dt;
+
+  const ease = 1 - Math.exp(-dt * 1.5);
+  view.x += (mouse.x - view.x) * ease;
+  view.y += (mouse.y - view.y) * ease;
+  speed += ((pressing ? 6 : 1) - speed) * ease;
+
+  phase += dt * speed * TAU / 48;
+  for (const h of holes) {
+    for (const p of h.disk) p.a -= dt * speed * 0.55 * Math.pow(h.R * 2 / p.r, 1.5);
+  }
+
+  ctx.fillStyle = '#050510';
+  ctx.fillRect(0, 0, W, H);
+  ctx.drawImage(nebula, 0, 0, W, H);
+
+  placeHoles();
+  drawStars();
+  const order = [...holes].sort((a, b) => a.z - b.z);
+  order.forEach(h => { drawGlow(h); drawHole(h); });
+
+  requestAnimationFrame(frame);
+}
+
+window.addEventListener('resize', resize);
+window.addEventListener('pointermove', e => {
+  mouse.x = e.clientX / W * 2 - 1;
+  mouse.y = e.clientY / H * 2 - 1;
+});
+window.addEventListener('pointerdown', () => pressing = true);
+window.addEventListener('pointerup', () => pressing = false);
+window.addEventListener('pointercancel', () => pressing = false);
+window.addEventListener('blur', () => pressing = false);
+
+resize();
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
